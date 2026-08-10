@@ -39,11 +39,102 @@ If these documents conflict, apply this priority:
 
 ## Current Development Stage
 
-FlowLens is in the v0.1 discovery and technical-spike stage.
+FlowLens is in the v0.1 core-tracing technical-spike stage. An end-to-end manual tracing slice now exists from the Kotlin/JVM event model through the Android sample.
 
-The immediate goal is not to build the complete product. The immediate goal is to prove that useful Flow lifecycle information can be captured reliably with a small, understandable API and acceptable overhead.
+The immediate goal is not to build the complete product. The remaining v0.1 goal is to validate that the existing lifecycle trace is useful in practice, document its limitations, and measure whether its overhead is acceptable.
 
 Do not implement roadmap features unless explicitly requested.
+
+## Implemented v0.1 Baseline
+
+The following capabilities are implemented and should be treated as the current working baseline.
+
+### Core domain
+
+`flowlens-core` provides:
+
+- opaque `FlowId` and `CollectorId` value types
+- an immutable sealed `TraceEvent` model
+- `CollectorStarted`
+- `Emission` with a per-collector emission index
+- `CollectorCompleted`
+- `CollectorFailed` with exception type metadata only
+- `CollectorCancelled`
+- recorder-session sequence numbers and monotonic timestamps
+- the synchronous `TraceRecorder` abstraction
+
+The event model does not retain emitted values, exception instances, exception messages, stack traces, or cancellation causes.
+
+### Runtime
+
+`flowlens-runtime` provides:
+
+- a thread-safe, bounded `InMemoryTraceRecorder`
+- deterministic snapshots ordered by event sequence
+- retention of the newest events when capacity is exceeded
+- recorder-scoped Flow, collector, and sequence allocation
+- the experimental `Flow<T>.trace(name, recorder)` extension
+
+The current tracing experiment:
+
+- keeps the returned Flow cold
+- assigns one stable `FlowId` to each traced wrapper
+- assigns a new `CollectorId` to every collection
+- records emissions before forwarding values downstream
+- records exactly one applicable terminal event when collection terminates
+- distinguishes normal completion, failure, and `CancellationException`
+- rethrows original failures and cancellations unchanged
+- does not create scopes, buffers, retries, or dispatcher switches
+
+The current extension intentionally accepts `InMemoryTraceRecorder` directly. Generalizing the API to arbitrary recorder implementations remains an unresolved pre-stabilization decision.
+
+### Test coverage
+
+JVM tests currently cover:
+
+- event-model invariants
+- deterministic recording and bounded retention
+- concurrent recording
+- normal lifecycle ordering
+- unchanged values and ordering
+- failure propagation
+- cancellation propagation
+- absence of false terminal events
+- sequential and concurrent collectors
+- unique collector identity
+- repeated execution of a cold upstream Flow
+- distinct identities for separately traced wrappers
+- failures thrown by downstream collectors
+
+### Android sample
+
+`samples:android-app` consumes `flowlens-runtime` and provides four manual scenarios:
+
+- finite Flow
+- failed Flow
+- cancelled Flow
+- the same cold Flow collected twice
+
+The sample displays a safe textual timeline in the app UI with sequence, elapsed time, collector identity, emission index, and terminal state. It does not write traces to Logcat, disk, or the network.
+
+The baseline has been verified with:
+
+```text
+./gradlew :flowlens-core:test :flowlens-runtime:test
+./gradlew :samples:android-app:assembleDebug
+```
+
+### Remaining v0.1 work
+
+Before treating the technical MVP as complete:
+
+- inspect the Android scenarios manually and evaluate whether the traces improve debugging
+- measure runtime and allocation overhead against equivalent untraced Flows
+- document observed limitations and update the technical risk register with evidence
+- decide whether recorder failure handling and recorder generalization require API changes
+- decide whether deterministic clock injection is needed beyond the current event-model tests
+
+Do not skip this validation work to begin the Android viewer, operator tracing, diagnostics, or automatic instrumentation phases.
 
 ## Engineering Principles
 
