@@ -13,7 +13,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":flowlens-core"))
+    api(project(":flowlens-core"))
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit)

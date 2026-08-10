@@ -20,10 +20,11 @@ public sealed interface TraceEvent {
     public val collectorId: CollectorId
 
     /**
-     * Recorder-scoped observation order, starting at one.
+     * Recording-session-scoped observation order, starting at one.
      *
-     * A recorder must assign strictly increasing values. This establishes display and storage
-     * order but does not claim causal ordering between concurrent coroutines.
+     * Event producers must assign unique, strictly increasing values before submission to a
+     * recorder. This establishes display and storage order but does not claim causal ordering
+     * between concurrent coroutines.
      */
     public val sequence: Long
 
