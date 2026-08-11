@@ -269,6 +269,12 @@ interface TraceRecorder {
 
 The final interface should be selected based on tests and usage, not this illustrative shape.
 
+For the v0.1 spike, the public `trace` extension continues to accept `InMemoryTraceRecorder`
+directly. `TraceRecorder` only describes event submission; it does not currently provide the
+recorder-scoped Flow, collector, and sequence allocation required by the runtime. Generalizing the
+extension before that session responsibility is designed would either lose cross-wrapper identity
+guarantees or expand the abstraction speculatively.
+
 ## 13. Storage
 
 v0.1 requires only in-memory storage.
@@ -316,6 +322,14 @@ Normal failures should remain transparent.
 FlowLens may record `CollectorFailed`, but the original exception should still reach the caller unless application code handles it.
 
 FlowLens is an observer, not an error-recovery framework.
+
+Recorder failure precedence is explicit:
+
+- failure while recording start, emission, or normal completion propagates unchanged
+- an emission recording failure is not reported as `CollectorFailed`
+- if terminal-event recording fails during application failure or cancellation, the original
+  application throwable remains primary and the recorder failure is attached as suppressed
+- a recorder-thrown `CancellationException` is not itself evidence that the collector was cancelled
 
 ## 17. Value Capture
 

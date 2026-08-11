@@ -31,7 +31,7 @@ High-impact, high-uncertainty risks should be investigated before product polish
 | R9 | Observer effect | High | Medium | Open |
 | R10 | Memory growth | High | Low | Mitigation known |
 | R11 | Diagnostic false positives | Medium | High | Future |
-| R12 | Public API lock-in | Medium | Medium | Active concern |
+| R12 | Public API lock-in | Medium | Medium | Concrete v0.1 recorder retained; generalization deferred |
 
 ## R1 — Operator Visibility
 
@@ -122,7 +122,7 @@ Do not promise a performance target until benchmarked.
 ### Current v0.1 Evidence
 
 The initial JVM experiment measured approximately 9–13x slowdown for synthetic sequential Flows
-that perform almost no work, and approximately 40–44x slowdown when four collectors contend for one
+that perform almost no work, and approximately 40–47x slowdown when four collectors contend for one
 recorder. Sequential traced allocation was approximately 136–143 bytes per emission versus 16–19
 bytes per emission for the baseline in that environment.
 
@@ -319,6 +319,22 @@ Before 1.0:
 - stabilize semantics before syntax
 
 > It is easier to add public API later than remove a bad one after adoption.
+
+### v0.1 Decision
+
+Keep `Flow<T>.trace(name, recorder)` coupled to `InMemoryTraceRecorder` during the spike.
+`TraceRecorder` exposes event submission but not recorder-scoped Flow, collector, and sequence
+allocation. Generalizing now would require a speculative session/identity abstraction or would
+weaken the identity guarantees already covered by tests.
+
+Recorder failures are fail-fast when no application throwable is already propagating. When failure
+or cancellation is already terminating collection, it remains primary and a terminal-event
+recording failure is attached as suppressed. Tests cover start, emission, completion, application
+failure, cancellation, and recorder-thrown cancellation behavior.
+
+### Status
+
+**Mitigated for v0.1 — revisit recorder generalization before API stabilization.**
 
 ## 4. Risk Prioritization
 

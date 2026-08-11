@@ -6,6 +6,7 @@ import dev.flowlens.core.CollectorFailed
 import dev.flowlens.core.CollectorStarted
 import dev.flowlens.core.Emission
 import dev.flowlens.core.TraceEvent
+import dev.flowlens.core.TraceRecorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
@@ -163,6 +164,132 @@ class FlowTraceTest {
     }
 
     @Test
+    fun `emission recording failure propagates without a false collection failure event`() {
+        val recordingFailure = IllegalStateException("recorder unavailable")
+        val recorder = FailingTraceRecorder(recordingFailure) { it is Emission }
+
+        val thrown = assertThrows(IllegalStateException::class.java) {
+            runBlocking {
+                flowOf(1).traceWithRecorder(
+                    name = "RecordingFailure",
+                    recorder = recorder,
+                    identitySource = InMemoryTraceRecorder(capacity = 10),
+                ).collect()
+            }
+        }
+
+        assertSame(recordingFailure, thrown)
+        assertEquals(
+            listOf(CollectorStarted::class.java, Emission::class.java),
+            recorder.attemptedEvents.map { it.javaClass },
+        )
+    }
+
+    @Test
+    fun `start recording failure propagates before upstream collection`() {
+        val recordingFailure = IllegalStateException("recorder unavailable")
+        val recorder = FailingTraceRecorder(recordingFailure) { it is CollectorStarted }
+        var upstreamStarted = false
+
+        val thrown = assertThrows(IllegalStateException::class.java) {
+            runBlocking {
+                flow {
+                    upstreamStarted = true
+                    emit(1)
+                }.traceWithRecorder(
+                    name = "StartFailure",
+                    recorder = recorder,
+                    identitySource = InMemoryTraceRecorder(capacity = 10),
+                ).collect()
+            }
+        }
+
+        assertSame(recordingFailure, thrown)
+        assertFalse(upstreamStarted)
+        assertEquals(
+            listOf(CollectorStarted::class.java),
+            recorder.attemptedEvents.map { it.javaClass },
+        )
+    }
+
+    @Test
+    fun `recorder cancellation during emission is not reported as collector cancellation`() {
+        val recordingCancellation = CancellationException("recorder cancelled")
+        val recorder = FailingTraceRecorder(recordingCancellation) { it is Emission }
+
+        val thrown = assertThrows(CancellationException::class.java) {
+            runBlocking {
+                flowOf(1).traceWithRecorder(
+                    name = "RecorderCancellation",
+                    recorder = recorder,
+                    identitySource = InMemoryTraceRecorder(capacity = 10),
+                ).collect()
+            }
+        }
+
+        assertSame(recordingCancellation, thrown)
+        assertFalse(recorder.attemptedEvents.any { it is CollectorCancelled })
+    }
+
+    @Test
+    fun `failure recording failure is suppressed behind original application failure`() {
+        val applicationFailure = IllegalArgumentException("application")
+        val recordingFailure = IllegalStateException("recorder unavailable")
+        val recorder = FailingTraceRecorder(recordingFailure) { it is CollectorFailed }
+
+        val thrown = assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                flow<Int> { throw applicationFailure }.traceWithRecorder(
+                    name = "FailurePrecedence",
+                    recorder = recorder,
+                    identitySource = InMemoryTraceRecorder(capacity = 10),
+                ).collect()
+            }
+        }
+
+        assertSame(applicationFailure, thrown)
+        assertEquals(listOf(recordingFailure), thrown.suppressed.toList())
+    }
+
+    @Test
+    fun `cancellation recording failure is suppressed behind original cancellation`() {
+        val cancellation = CancellationException("cancelled")
+        val recordingFailure = IllegalStateException("recorder unavailable")
+        val recorder = FailingTraceRecorder(recordingFailure) { it is CollectorCancelled }
+
+        val thrown = assertThrows(CancellationException::class.java) {
+            runBlocking {
+                flow<Int> { throw cancellation }.traceWithRecorder(
+                    name = "CancellationPrecedence",
+                    recorder = recorder,
+                    identitySource = InMemoryTraceRecorder(capacity = 10),
+                ).collect()
+            }
+        }
+
+        assertSame(cancellation, thrown)
+        assertEquals(listOf(recordingFailure), thrown.suppressed.toList())
+    }
+
+    @Test
+    fun `completion recording failure propagates unchanged`() {
+        val recordingFailure = IllegalStateException("recorder unavailable")
+        val recorder = FailingTraceRecorder(recordingFailure) { it is CollectorCompleted }
+
+        val thrown = assertThrows(IllegalStateException::class.java) {
+            runBlocking {
+                flowOf(1).traceWithRecorder(
+                    name = "CompletionFailure",
+                    recorder = recorder,
+                    identitySource = InMemoryTraceRecorder(capacity = 10),
+                ).collect()
+            }
+        }
+
+        assertSame(recordingFailure, thrown)
+    }
+
+    @Test
     fun `blank name fails before a traced wrapper is created`() {
         val recorder = InMemoryTraceRecorder(capacity = 10)
 
@@ -170,5 +297,17 @@ class FlowTraceTest {
             flowOf(1).trace(" ", recorder)
         }
         assertTrue(recorder.snapshot().isEmpty())
+    }
+
+    private class FailingTraceRecorder(
+        private val failure: Throwable,
+        private val shouldFail: (TraceEvent) -> Boolean,
+    ) : TraceRecorder {
+        val attemptedEvents = mutableListOf<TraceEvent>()
+
+        override fun record(event: TraceEvent) {
+            attemptedEvents += event
+            if (shouldFail(event)) throw failure
+        }
     }
 }

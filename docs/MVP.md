@@ -133,6 +133,12 @@ a conceptual trace may be:
 7. Multiple collectors remain independent.
 8. Trace recording failures should not silently corrupt application behavior.
 
+For v0.1, a recorder failure during start, emission, or normal completion propagates to the caller
+unchanged. If recording the terminal event fails while an application failure or cancellation is
+already propagating, the application throwable remains primary and the recorder failure is attached
+as a suppressed exception. A recorder failure must not be mislabeled as an application failure or
+collector cancellation.
+
 ## 6. Minimum Test Matrix
 
 ### Basic collection

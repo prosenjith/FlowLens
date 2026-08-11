@@ -5,6 +5,7 @@ import dev.flowlens.core.CollectorCompleted
 import dev.flowlens.core.CollectorFailed
 import dev.flowlens.core.CollectorStarted
 import dev.flowlens.core.Emission
+import dev.flowlens.core.TraceRecorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -16,6 +17,10 @@ import kotlinx.coroutines.flow.flow
  * collector identity. Values cross the tracing boundary unchanged and no values are retained.
  * Failures and cancellations are recorded and then rethrown unchanged.
  *
+ * A recorder failure while recording start, emission, or completion propagates unchanged. If a
+ * recorder fails while an application failure or cancellation is already terminating collection,
+ * the application throwable remains primary and the recorder failure is attached as suppressed.
+ *
  * This API is an experimental v0.1 technical spike and may change before stabilization.
  *
  * @param name non-blank human-readable name included in every event.
@@ -24,12 +29,22 @@ import kotlinx.coroutines.flow.flow
 public fun <T> Flow<T>.trace(
     name: String,
     recorder: InMemoryTraceRecorder,
+): Flow<T> = traceWithRecorder(
+    name = name,
+    recorder = recorder,
+    identitySource = recorder,
+)
+
+internal fun <T> Flow<T>.traceWithRecorder(
+    name: String,
+    recorder: TraceRecorder,
+    identitySource: InMemoryTraceRecorder,
 ): Flow<T> {
     require(name.isNotBlank()) { "Flow name must not be blank." }
-    val flowId = recorder.nextFlowId()
+    val flowId = identitySource.nextFlowId()
 
     return flow {
-        val collectorId = recorder.nextCollectorId()
+        val collectorId = identitySource.nextCollectorId()
         var emissionIndex = 0L
 
         recorder.record(
@@ -37,48 +52,66 @@ public fun <T> Flow<T>.trace(
                 flowId = flowId,
                 flowName = name,
                 collectorId = collectorId,
-                sequence = recorder.nextSequence(),
+                sequence = identitySource.nextSequence(),
                 timestampNanos = System.nanoTime(),
             ),
         )
 
         try {
-            this@trace.collect { value ->
-                emissionIndex += 1
+            this@traceWithRecorder.collect { value ->
+                try {
+                    emissionIndex += 1
+                    recorder.record(
+                        Emission(
+                            flowId = flowId,
+                            flowName = name,
+                            collectorId = collectorId,
+                            sequence = identitySource.nextSequence(),
+                            timestampNanos = System.nanoTime(),
+                            emissionIndex = emissionIndex,
+                        ),
+                    )
+                } catch (recordingFailure: Throwable) {
+                    throw EmissionRecordingFailure(recordingFailure)
+                }
+                emit(value)
+            }
+        } catch (recordingFailure: EmissionRecordingFailure) {
+            throw recordingFailure.original
+        } catch (cancellation: CancellationException) {
+            try {
                 recorder.record(
-                    Emission(
+                    CollectorCancelled(
                         flowId = flowId,
                         flowName = name,
                         collectorId = collectorId,
-                        sequence = recorder.nextSequence(),
+                        sequence = identitySource.nextSequence(),
                         timestampNanos = System.nanoTime(),
-                        emissionIndex = emissionIndex,
                     ),
                 )
-                emit(value)
+            } catch (recordingFailure: Throwable) {
+                if (recordingFailure !== cancellation) {
+                    cancellation.addSuppressed(recordingFailure)
+                }
             }
-        } catch (cancellation: CancellationException) {
-            recorder.record(
-                CollectorCancelled(
-                    flowId = flowId,
-                    flowName = name,
-                    collectorId = collectorId,
-                    sequence = recorder.nextSequence(),
-                    timestampNanos = System.nanoTime(),
-                ),
-            )
             throw cancellation
         } catch (failure: Throwable) {
-            recorder.record(
-                CollectorFailed(
-                    flowId = flowId,
-                    flowName = name,
-                    collectorId = collectorId,
-                    sequence = recorder.nextSequence(),
-                    timestampNanos = System.nanoTime(),
-                    exceptionType = failure.javaClass.name,
-                ),
-            )
+            try {
+                recorder.record(
+                    CollectorFailed(
+                        flowId = flowId,
+                        flowName = name,
+                        collectorId = collectorId,
+                        sequence = identitySource.nextSequence(),
+                        timestampNanos = System.nanoTime(),
+                        exceptionType = failure.javaClass.name,
+                    ),
+                )
+            } catch (recordingFailure: Throwable) {
+                if (recordingFailure !== failure) {
+                    failure.addSuppressed(recordingFailure)
+                }
+            }
             throw failure
         }
 
@@ -87,9 +120,13 @@ public fun <T> Flow<T>.trace(
                 flowId = flowId,
                 flowName = name,
                 collectorId = collectorId,
-                sequence = recorder.nextSequence(),
+                sequence = identitySource.nextSequence(),
                 timestampNanos = System.nanoTime(),
             ),
         )
     }
 }
+
+private class EmissionRecordingFailure(
+    val original: Throwable,
+) : RuntimeException(null, null, false, false)
