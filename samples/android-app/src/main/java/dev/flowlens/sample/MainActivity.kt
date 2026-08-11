@@ -43,6 +43,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -89,12 +90,12 @@ private fun FlowLensSampleScreen(modifier: Modifier = Modifier) {
                     runningScenario = scenario
                     result = null
                     scope.launch {
-                        try {
-                            result = runScenario(scenario)
+                        result = try {
+                            runScenario(scenario)
                         } catch (cancellation: CancellationException) {
                             throw cancellation
                         } catch (failure: Throwable) {
-                            result = ScenarioResult(
+                            ScenarioResult(
                                 scenario = scenario,
                                 events = emptyList(),
                                 verification = "Unexpected sample failure: ${failure.javaClass.name}",
@@ -188,7 +189,7 @@ private suspend fun runFiniteScenario(recorder: InMemoryTraceRecorder): String {
     val received = mutableListOf<Int>()
     flow {
         emit(1)
-        delay(250)
+        delay(250.milliseconds)
         emit(2)
     }
         .trace("FiniteNumbers", recorder)
@@ -223,7 +224,7 @@ private suspend fun runCancellationScenario(recorder: InMemoryTraceRecorder): St
             .trace("CancelledNumbers", recorder)
             .collect()
     }
-    delay(250)
+    delay(250.milliseconds)
     collection.cancelAndJoin()
     "Collection job cancelled: ${collection.isCancelled}"
 }
