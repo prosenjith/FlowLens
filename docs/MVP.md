@@ -330,3 +330,23 @@ After completing the MVP, evaluate:
 5. Which missing capability creates the most value next?
 
 Only then choose the next milestone.
+
+## 14. v0.1 Validation Outcome
+
+The v0.1 technical MVP completed its validation gate on 2026-08-12:
+
+- the project owner manually inspected the four Android sample scenarios and confirmed the traces
+  were useful enough to continue the experiment
+- JVM tests cover event invariants, storage, concurrency, lifecycle transparency, recorder
+  failures, and cancellation behavior
+- the public tracing surface remains one experimental extension coupled to the in-memory recorder
+- synthetic and representative JVM measurements establish the overhead boundary; it is
+  conditionally acceptable for explicit development-time tracing, not production or automatic
+  instrumentation
+- recorder generalization is deferred until session identity ownership is designed
+- deterministic clock injection is deferred until timestamps affect executable behavior
+
+This completes the technical MVP, not the first public alpha. README, licensing, CI, additional
+machine measurements, and Android-device performance evidence remain release-readiness work. The
+next product milestone must still be selected through the exit questions above rather than assumed
+from the roadmap.

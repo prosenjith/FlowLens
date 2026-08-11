@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
@@ -35,6 +36,20 @@ public fun main(): Unit = runBlocking {
         Scenario("sequential-100", emissionsPerCollector = 100, collectors = 1, repeats = 1_000),
         Scenario("sequential-1k", emissionsPerCollector = 1_000, collectors = 1, repeats = 100),
         Scenario("sequential-10k", emissionsPerCollector = 10_000, collectors = 1, repeats = 10),
+        Scenario(
+            name = "application-work-1k",
+            emissionsPerCollector = 1_000,
+            collectors = 1,
+            repeats = 10,
+            workload = Workload.APPLICATION,
+        ),
+        Scenario(
+            name = "suspending-25",
+            emissionsPerCollector = 25,
+            collectors = 1,
+            repeats = 1,
+            workload = Workload.SUSPENDING,
+        ),
         Scenario(
             name = "concurrent-4x5k",
             emissionsPerCollector = 5_000,
@@ -71,9 +86,7 @@ private suspend fun benchmark(
     scenario: Scenario,
     allocationMeter: AllocationMeter?,
 ): BenchmarkResult {
-    val upstream = flow {
-        repeat(scenario.emissionsPerCollector) { emit(it) }
-    }
+    val upstream = createUpstream(scenario)
     val recorder = InMemoryTraceRecorder(capacity = RECORDER_CAPACITY)
     val traced = upstream.trace(name = scenario.name, recorder = recorder)
 
@@ -93,8 +106,14 @@ private suspend fun benchmark(
             baseline += measure(upstream, scenario, allocationMeter.forScenario(scenario))
         }
     }
-    check(recorder.size == RECORDER_CAPACITY) {
-        "Expected the benchmark recorder to reach its configured retention bound."
+    val expectedRetainedEvents = minOf(
+        RECORDER_CAPACITY.toLong(),
+        (WARMUP_SAMPLES + MEASURED_SAMPLES).toLong() *
+            scenario.repeats * scenario.collectors * (scenario.emissionsPerCollector + 2L),
+    ).toInt()
+    check(recorder.size == expectedRetainedEvents) {
+        "Expected $expectedRetainedEvents retained events for ${scenario.name}, " +
+            "but found ${recorder.size}."
     }
 
     return BenchmarkResult(
@@ -102,6 +121,23 @@ private suspend fun benchmark(
         baseline = baseline.median(),
         traced = tracing.median(),
     )
+}
+
+private fun createUpstream(scenario: Scenario): Flow<Int> = when (scenario.workload) {
+    Workload.EMPTY -> flow {
+        repeat(scenario.emissionsPerCollector) { emit(it) }
+    }
+
+    Workload.APPLICATION -> flow {
+        repeat(scenario.emissionsPerCollector) { emit(applicationWork(it)) }
+    }
+
+    Workload.SUSPENDING -> flow {
+        repeat(scenario.emissionsPerCollector) {
+            delay(1)
+            emit(it)
+        }
+    }
 }
 
 private suspend fun measure(
@@ -154,8 +190,23 @@ private data class Scenario(
     val collectors: Int,
     val repeats: Int,
     val concurrent: Boolean = false,
+    val workload: Workload = Workload.EMPTY,
 ) {
     val totalEmissionsPerSample: Long = emissionsPerCollector.toLong() * collectors * repeats
+}
+
+private enum class Workload {
+    EMPTY,
+    APPLICATION,
+    SUSPENDING,
+}
+
+private fun applicationWork(value: Int): Int {
+    var result = value
+    repeat(128) { step ->
+        result = (result xor step) * 31 + 17
+    }
+    return result
 }
 
 private data class Sample(

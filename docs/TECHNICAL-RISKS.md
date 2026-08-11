@@ -22,13 +22,13 @@ High-impact, high-uncertainty risks should be investigated before product polish
 |---|---|---|---|---|
 | R1 | Operator visibility | Critical | High | Open |
 | R2 | Cancellation attribution | High | High | Open |
-| R3 | Runtime overhead | High | Medium | Initial JVM evidence collected; acceptance open |
+| R3 | Runtime overhead | High | Medium | Conditionally accepted for manual development-time v0.1 use |
 | R4 | Value privacy and retention | High | Medium | Policy direction defined |
 | R5 | Android Runtime instrumentation constraints | Critical | High | Open |
-| R6 | Flow / collector / execution identity | High | High | Open |
+| R6 | Flow / collector / execution identity | High | High | Flow and collector semantics defined for v0.1 |
 | R7 | Kotlin and coroutines compatibility | High | High | Open |
-| R8 | Event ordering under concurrency | High | Medium | Open |
-| R9 | Observer effect | High | Medium | Open |
+| R8 | Event ordering under concurrency | High | Medium | Sequence ordering defined; clock injection deferred |
+| R9 | Observer effect | High | Medium | Measured; constrained to manual development-time use |
 | R10 | Memory growth | High | Low | Mitigation known |
 | R11 | Diagnostic false positives | Medium | High | Future |
 | R12 | Public API lock-in | Medium | Medium | Concrete v0.1 recorder retained; generalization deferred |
@@ -121,20 +121,23 @@ Do not promise a performance target until benchmarked.
 
 ### Current v0.1 Evidence
 
-The initial JVM experiment measured approximately 9–13x slowdown for synthetic sequential Flows
-that perform almost no work, and approximately 40–47x slowdown when four collectors contend for one
-recorder. Sequential traced allocation was approximately 136–143 bytes per emission versus 16–19
-bytes per emission for the baseline in that environment.
+The JVM experiment measured approximately 14–19x slowdown for synthetic sequential Flows that
+perform almost no work, and approximately 47x slowdown when four collectors contend for one
+recorder. A scenario with modest application work measured 2.13x, while tracing had no
+distinguishable time impact beside a one-millisecond suspension per emission. Non-suspending
+sequential traced allocation was approximately 137–143 bytes per emission versus 16–19 bytes per
+emission for the baseline in that environment.
 
-These results demonstrate a material observer effect but do not establish whether overhead is
-manageable in representative debugging workflows. See
+These results demonstrate a material observer effect in high-frequency and contended workloads,
+but support conditional acceptance for explicit development-time tracing of typical application
+Flows. They do not support production or automatic instrumentation. See
 [`benchmarks/v0.1-trace-overhead.md`](benchmarks/v0.1-trace-overhead.md) for the harness, environment,
 results, interpretation, and limitations.
 
 ### Status
 
-**Initial evidence collected — acceptance remains open pending representative and Android-side
-measurements.**
+**Conditionally accepted for manual development-time v0.1 use — Android-side measurement and
+contention profiling remain pre-alpha follow-up work.**
 
 ## R4 — Value Privacy and Retention
 
@@ -215,6 +218,18 @@ ExecutionId
 ```
 
 Keep semantics narrow and documented.
+
+### v0.1 Decision
+
+Each call to `trace` creates a stable identity for that traced wrapper. Each collection creates a
+new collector identity, so sequential and concurrent collections remain distinguishable. IDs and
+event sequences are allocated by the recorder session. A collector currently corresponds to one
+upstream execution for the supported cold-Flow tracing boundary; no broader claim is made for
+future shared or hot Flow lifecycles.
+
+### Status
+
+**Defined and tested for v0.1 — execution and shared-upstream identity remain future design work.**
 
 ## R7 — Kotlin / kotlinx.coroutines Compatibility
 
