@@ -41,6 +41,14 @@ flowlens-core
 
 Dependencies must flow downward only.
 
+The repository also contains a validation-only `benchmarks` JVM application. It depends on
+`flowlens-runtime`, is not part of the published product module graph, and must not become a runtime
+dependency of any FlowLens library or sample:
+
+```text
+benchmarks -> flowlens-runtime -> flowlens-core
+```
+
 ## 4. `flowlens-core`
 
 ### Responsibility

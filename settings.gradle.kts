@@ -25,4 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "FlowLens"
 include(":flowlens-core")
 include(":flowlens-runtime")
+include(":benchmarks")
 include(":samples:android-app")

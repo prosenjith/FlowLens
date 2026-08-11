@@ -22,7 +22,7 @@ High-impact, high-uncertainty risks should be investigated before product polish
 |---|---|---|---|---|
 | R1 | Operator visibility | Critical | High | Open |
 | R2 | Cancellation attribution | High | High | Open |
-| R3 | Runtime overhead | High | Medium | Open |
+| R3 | Runtime overhead | High | Medium | Initial JVM evidence collected; acceptance open |
 | R4 | Value privacy and retention | High | Medium | Policy direction defined |
 | R5 | Android Runtime instrumentation constraints | Critical | High | Open |
 | R6 | Flow / collector / execution identity | High | High | Open |
@@ -118,6 +118,23 @@ Measure:
 - throughput
 
 Do not promise a performance target until benchmarked.
+
+### Current v0.1 Evidence
+
+The initial JVM experiment measured approximately 9–13x slowdown for synthetic sequential Flows
+that perform almost no work, and approximately 40–44x slowdown when four collectors contend for one
+recorder. Sequential traced allocation was approximately 136–143 bytes per emission versus 16–19
+bytes per emission for the baseline in that environment.
+
+These results demonstrate a material observer effect but do not establish whether overhead is
+manageable in representative debugging workflows. See
+[`benchmarks/v0.1-trace-overhead.md`](benchmarks/v0.1-trace-overhead.md) for the harness, environment,
+results, interpretation, and limitations.
+
+### Status
+
+**Initial evidence collected — acceptance remains open pending representative and Android-side
+measurements.**
 
 ## R4 — Value Privacy and Retention
 
