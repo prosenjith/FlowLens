@@ -240,6 +240,13 @@ Do not add future events until there is a concrete use case.
 
 Events should be immutable, ordered, testable, cheap to create, Android-independent, safe to retain, and explicit about identity.
 
+For v0.1, the runtime reads `System.nanoTime()` directly when it creates each event. Sequence numbers
+provide deterministic display and storage order; timestamps provide elapsed-time context only. A
+clock abstraction is intentionally deferred because the runtime does not yet calculate durations,
+apply timing thresholds, or make decisions from clock readings. Revisit clock injection when timing
+becomes executable behavior rather than captured metadata, or when another runtime platform requires
+a different monotonic time source.
+
 ## 11. Identity Model
 
 FlowLens will likely need at least:

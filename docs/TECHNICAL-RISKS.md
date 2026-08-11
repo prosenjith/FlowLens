@@ -251,6 +251,27 @@ timestamp + sequence
 
 Test concurrent collectors and high-frequency emissions.
 
+### v0.1 Decision
+
+Use recorder-session sequence numbers for deterministic total display and storage order. Capture
+`System.nanoTime()` directly as elapsed-time metadata; only differences between readings from the
+same tracing session are meaningful.
+
+Deterministic runtime clock injection is not needed for v0.1. The runtime does not calculate
+durations, compare timestamps, enforce timing thresholds, or branch on clock values. Exact event
+metadata and validation are covered by core event-model tests, while runtime tests cover lifecycle
+and sequence ordering. Adding a clock seam now would introduce another hot-path call without
+exercising additional behavior.
+
+Revisit this decision when FlowLens derives durations or diagnostics from timestamps, needs timeout
+or threshold behavior, supports another runtime platform, or otherwise makes correctness depend on
+clock readings.
+
+### Status
+
+**Mitigated for v0.1 — sequence ordering is deterministic; clock injection is deferred until timing
+becomes executable behavior.**
+
 ## R9 — Observer Effect
 
 Instrumentation changes timing through allocation, timestamping, locking, or snapshots.
