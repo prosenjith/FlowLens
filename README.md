@@ -4,9 +4,8 @@ FlowLens is an experimental, development-time observability toolkit for Kotlin F
 small, privacy-safe timeline of how a named Flow is collected without turning cold Flows hot,
 changing dispatchers, buffering values, or swallowing failures and cancellation.
 
-FlowLens `0.1.0-alpha01` is an alpha candidate. The core tracing model is validated, but the
-artifacts have not yet been published to a public Maven repository and the API may change before a
-stable release.
+FlowLens `0.1.0-alpha01` is the first public alpha. The core tracing model is validated, but the API
+may change before a stable release.
 
 ## What the alpha records
 
@@ -45,17 +44,9 @@ suspend fun main() {
 The experimental API currently requires an explicit recorder. One traced wrapper has one stable
 Flow identity, while each collection receives a distinct collector identity.
 
-## Using the alpha candidate
+## Using the alpha
 
-Until the artifacts are published, clone the repository and depend on the included Gradle modules:
-
-```kotlin
-dependencies {
-    implementation(project(":flowlens-runtime"))
-}
-```
-
-The reserved publication coordinates are:
+The alpha is available from Maven Central:
 
 ```kotlin
 dependencies {
@@ -63,9 +54,8 @@ dependencies {
 }
 ```
 
-Do not use those external coordinates until a matching release announcement confirms they are
-available from Maven Central. `flowlens-runtime` exposes the required
-`flowlens-core` dependency transitively.
+`flowlens-runtime` exposes the required `flowlens-core` and Kotlin coroutines dependencies
+transitively.
 
 ## Build and verify
 
@@ -125,8 +115,8 @@ flowlens-core
 
 ## Release status
 
-The technical v0.1 MVP is complete. Public-alpha packaging is in progress. The release checklist
-is documented in [docs/RELEASING.md](docs/RELEASING.md).
+The technical v0.1 MVP is complete, and `0.1.0-alpha01` is published to Maven Central. The release
+process is documented in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## License
 

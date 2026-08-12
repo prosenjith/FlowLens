@@ -1,7 +1,8 @@
 # Releasing FlowLens
 
-This runbook covers the `0.1.0-alpha01` release candidate. Publishing and Git tagging are external
-state changes and must be performed intentionally by a maintainer after local and CI verification.
+This runbook records the process used for `0.1.0-alpha01` and applies to later alpha releases.
+Publishing and Git tagging are external state changes and must be performed intentionally by a
+maintainer after local and CI verification.
 
 ## Alpha scope
 
@@ -73,6 +74,10 @@ After Maven Central has accepted both artifacts:
    limitations, and API documentation.
 
 ## After release
+
+The `0.1.0-alpha01` artifacts were published to Maven Central under deployment
+`407d8019-1859-4063-85e0-1d6da2e8c71b`. Both POMs were confirmed on Maven Central, and an isolated
+Gradle consumer compiled successfully against `flowlens-runtime` using only `mavenCentral()`.
 
 Collect feedback about usefulness, API clarity, runtime overhead, and missing debugging context.
 Use that evidence to choose between a `0.1.x` runtime refinement and the proposed `0.2.x` Android
