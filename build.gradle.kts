@@ -23,6 +23,13 @@ tasks.register<Zip>("centralBundle") {
         ":flowlens-runtime:publishMavenPublicationToCentralStagingRepository",
     )
     from(layout.buildDirectory.dir("central-staging"))
+    exclude(
+        "**/maven-metadata.xml*",
+        "**/*.asc.md5",
+        "**/*.asc.sha1",
+        "**/*.asc.sha256",
+        "**/*.asc.sha512",
+    )
     archiveFileName = "flowlens-${project.version}-central-bundle.zip"
     destinationDirectory = layout.buildDirectory.dir("distributions")
     inputs.property(

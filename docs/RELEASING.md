@@ -1,8 +1,36 @@
 # Releasing FlowLens
 
-This runbook records the process used for `0.1.0-alpha01` and applies to later alpha releases.
-Publishing and Git tagging are external state changes and must be performed intentionally by a
-maintainer after local and CI verification.
+This runbook records the manual process used for `0.1.0-alpha01` and the automated process used for
+later releases. Publishing and Git tagging are external state changes and must be performed
+intentionally by a maintainer after local and CI verification.
+
+## Automated delivery
+
+`.github/workflows/cd.yml` publishes tags matching `v*`. The workflow:
+
+1. requires the tag to exactly match `v<flowlensVersion>` from `gradle.properties`
+2. runs the complete build, JVM tests, Android sample assembly, and lint checks
+3. creates and verifies the signed Maven Central bundle
+4. uploads it to Central with automatic publication and waits for `PUBLISHED`
+5. creates the GitHub release only after Central publication succeeds
+
+Configure these secrets in the protected `maven-central` GitHub environment:
+
+- `MAVEN_SIGNING_KEY`: ASCII-armored private signing key
+- `MAVEN_SIGNING_PASSWORD`: signing-key passphrase
+- `MAVEN_CENTRAL_USERNAME`: Central Portal token username
+- `MAVEN_CENTRAL_PASSWORD`: Central Portal token password
+
+The environment may require maintainer approval to protect the irreversible publication step. CD
+does not run from branches or pull requests.
+
+For a new release, update `flowlensVersion`, merge and verify CI, then create and push an annotated
+matching tag. For example:
+
+```text
+git tag -a v0.1.0-alpha02 -m "FlowLens 0.1.0-alpha02"
+git push origin v0.1.0-alpha02
+```
 
 ## Alpha scope
 
@@ -38,8 +66,8 @@ Central Publisher Portal with the matching GitHub account and confirm the namesp
 
 Sonatype does not currently provide an official Gradle plugin for the Central Publisher Portal.
 The build therefore uses Gradle's built-in Maven Publish and Signing plugins to produce a signed
-repository-layout bundle for manual Portal upload. This avoids adding a third-party publishing
-plugin to the project.
+repository-layout bundle. CD uploads that bundle through the official Portal API, avoiding a
+third-party publishing plugin.
 
 Export the ASCII-armored private key and its password through Gradle project properties. In CI,
 the conventional environment-variable form keeps them out of command history and version control:
