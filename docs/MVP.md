@@ -346,7 +346,9 @@ The v0.1 technical MVP completed its validation gate on 2026-08-12:
 - recorder generalization is deferred until session identity ownership is designed
 - deterministic clock injection is deferred until timestamps affect executable behavior
 
-This completes the technical MVP, not the first public alpha. README, licensing, CI, additional
-machine measurements, and Android-device performance evidence remain release-readiness work. The
-next product milestone must still be selected through the exit questions above rather than assumed
-from the roadmap.
+This completes the technical MVP, not the first public alpha. Alpha packaging now includes a
+README, Apache-2.0 licensing, compiler-visible experimental API status, Maven publication metadata,
+and a CI workflow. A successful first remote CI run, selection and configuration of the external
+artifact repository and signing mechanism, additional machine measurements, and Android-device
+performance evidence remain release-readiness work. The next product milestone must still be
+selected through the exit questions above rather than assumed from the roadmap.

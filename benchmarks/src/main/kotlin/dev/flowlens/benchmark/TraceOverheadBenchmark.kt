@@ -1,3 +1,5 @@
+@file:OptIn(dev.flowlens.core.ExperimentalFlowLensApi::class)
+
 package dev.flowlens.benchmark
 
 import com.sun.management.ThreadMXBean

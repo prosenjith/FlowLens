@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalFlowLensApi::class)
+
 package dev.flowlens.core
 
 /**
@@ -8,6 +10,7 @@ package dev.flowlens.core
  * than silently dropping an event. Intentional eviction caused by a documented retention policy is
  * not a recording failure.
  */
+@ExperimentalFlowLensApi
 public fun interface TraceRecorder {
     /** Records [event] or throws if it cannot be recorded according to this recorder's contract. */
     public fun record(event: TraceEvent)

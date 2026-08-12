@@ -282,6 +282,11 @@ recorder-scoped Flow, collector, and sequence allocation required by the runtime
 extension before that session responsibility is designed would either lose cross-wrapper identity
 guarantees or expand the abstraction speculatively.
 
+All public core and runtime declarations are marked with `ExperimentalFlowLensApi` for the alpha.
+The annotation uses warning-level Kotlin opt-in so instability is compiler-visible without making
+evaluation unnecessarily difficult. It does not imply that recorder generalization, event-model
+expansion, or binary compatibility has been decided.
+
 ## 13. Storage
 
 v0.1 requires only in-memory storage.

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalFlowLensApi::class)
+
 package dev.flowlens.core
 
 /**
@@ -9,6 +11,7 @@ package dev.flowlens.core
  *
  * Values emitted by the Flow are deliberately absent from the v0.1 event model.
  */
+@ExperimentalFlowLensApi
 public sealed interface TraceEvent {
     /** Identifies the traced wrapper that produced this event. */
     public val flowId: FlowId
@@ -38,6 +41,7 @@ public sealed interface TraceEvent {
 }
 
 /** Records that collection of a traced Flow is about to begin. */
+@ExperimentalFlowLensApi
 public data class CollectorStarted(
     override val flowId: FlowId,
     override val flowName: String,
@@ -56,6 +60,7 @@ public data class CollectorStarted(
  * This event does not imply that downstream processing completed successfully. [emissionIndex]
  * starts at one independently for each collector. The emitted value is not retained.
  */
+@ExperimentalFlowLensApi
 public data class Emission(
     override val flowId: FlowId,
     override val flowName: String,
@@ -71,6 +76,7 @@ public data class Emission(
 }
 
 /** Records that collection returned normally after all observed emissions were forwarded. */
+@ExperimentalFlowLensApi
 public data class CollectorCompleted(
     override val flowId: FlowId,
     override val flowName: String,
@@ -90,6 +96,7 @@ public data class CollectorCompleted(
  * trace, and cause chain are not retained. This event describes the collection boundary and does
  * not claim whether the exception originated upstream or downstream.
  */
+@ExperimentalFlowLensApi
 public data class CollectorFailed(
     override val flowId: FlowId,
     override val flowName: String,
@@ -109,6 +116,7 @@ public data class CollectorFailed(
  *
  * The event records cancellation as an observed fact and does not infer its cause.
  */
+@ExperimentalFlowLensApi
 public data class CollectorCancelled(
     override val flowId: FlowId,
     override val flowName: String,

@@ -1,3 +1,5 @@
+@file:OptIn(dev.flowlens.core.ExperimentalFlowLensApi::class)
+
 package dev.flowlens.runtime
 
 import dev.flowlens.core.CollectorCancelled
@@ -5,6 +7,7 @@ import dev.flowlens.core.CollectorCompleted
 import dev.flowlens.core.CollectorFailed
 import dev.flowlens.core.CollectorStarted
 import dev.flowlens.core.Emission
+import dev.flowlens.core.ExperimentalFlowLensApi
 import dev.flowlens.core.TraceRecorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.flow
  * @param name non-blank human-readable name included in every event.
  * @param recorder bounded in-memory destination and recording-session identity source.
  */
+@ExperimentalFlowLensApi
 public fun <T> Flow<T>.trace(
     name: String,
     recorder: InMemoryTraceRecorder,

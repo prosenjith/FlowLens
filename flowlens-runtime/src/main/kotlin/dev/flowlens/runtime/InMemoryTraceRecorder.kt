@@ -1,7 +1,10 @@
+@file:OptIn(dev.flowlens.core.ExperimentalFlowLensApi::class)
+
 package dev.flowlens.runtime
 
 import dev.flowlens.core.CollectorId
 import dev.flowlens.core.FlowId
+import dev.flowlens.core.ExperimentalFlowLensApi
 import dev.flowlens.core.TraceEvent
 import dev.flowlens.core.TraceRecorder
 import java.util.TreeMap
@@ -18,6 +21,7 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * @param capacity maximum number of events retained; must be positive.
  */
+@ExperimentalFlowLensApi
 public class InMemoryTraceRecorder(
     public val capacity: Int,
 ) : TraceRecorder {

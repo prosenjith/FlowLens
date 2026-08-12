@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalFlowLensApi::class)
+
 package dev.flowlens.core
 
 import org.junit.Assert.assertEquals

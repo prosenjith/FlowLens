@@ -1,3 +1,5 @@
+@file:OptIn(dev.flowlens.core.ExperimentalFlowLensApi::class)
+
 package dev.flowlens.sample
 
 import android.os.Bundle

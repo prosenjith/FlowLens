@@ -1,3 +1,5 @@
+@file:OptIn(dev.flowlens.core.ExperimentalFlowLensApi::class)
+
 package dev.flowlens.runtime
 
 import dev.flowlens.core.CollectorCancelled
