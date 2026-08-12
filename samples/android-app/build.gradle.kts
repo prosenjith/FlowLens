@@ -6,13 +6,13 @@ plugins {
 android {
     namespace = "dev.flowlens.sample"
     compileSdk {
-        version = release(37)
+        version = release(36)
     }
 
     defaultConfig {
         applicationId = "dev.flowlens.sample"
         minSdk = 24
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
